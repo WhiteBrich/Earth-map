@@ -84,7 +84,7 @@ APP_ENTRY=Terrimanl.html node server.mjs
 
 1. 在顶部搜索框输入地名（如「北京」「广州」「泰山」）；
 2. 按回车或点「搜索」；
-3. 结果列表出现后，**点击任意一条**，地图会飞向该位置并落一个红点标记。
+3. 结果列表出现后，**点击任意一条**，相机会飞到该地点**正上方垂直俯视**（目标点落在屏幕正中，约 3 秒），并落一个红点标记。
 
 > 搜索先查天地图行政区划接口，没有结果时再查 POI 接口，因此省、市、县和普通地点都能搜到。
 
@@ -179,6 +179,7 @@ APP_ENTRY=Terrimanl.html node server.mjs
 | 相机最低 / 最高高度 | `MIN_CAMERA_HEIGHT` / `MAX_CAMERA_HEIGHT` | 800 m / 2000 万 m |
 | 按钮缩放倍率 | `ZOOM_BUTTON_STEP` | 1.7 |
 | 滚轮灵敏度 | `ZOOM_WHEEL_SCALE` | 0.45 |
+| 搜索定位视角高度 | `SEARCH_POI_VIEW_HEIGHT` / `SEARCH_ADMIN_VIEW_HEIGHT` | 6000 m / 180000 m（离地高度） |
 | 剖面采样点数 | `SAMPLE_COUNT`（`sampleAndDrawProfile` 内） | 100 |
 | 夸张范围 | `EXAG_MIN` / `EXAG_MAX` | 1 / 5 |
 | 封面最短停留 | `LOADING_MIN_MS` | 1500 ms |
@@ -272,6 +273,7 @@ APP_ENTRY=Terrimanl.html node server.mjs
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
+| Beta（修订） | 2026-11-24 | 搜索定位改为目标点正上方垂直俯视；相机高度按地形高度与地形夸张倍数自适应，修复飞越后视角异常 |
 | Beta | 2026-11-17 | 新增地形夸张滑条（1×–5×）与整体界面重设计；加载封面加入作者与版本号；全文件补充中文注记 |
 | — | 更早 | 初始版本：地形 + 影像 + 搜索 + 标记 + 剖面 + 量算 |
 

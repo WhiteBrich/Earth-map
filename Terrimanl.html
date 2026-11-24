@@ -1182,9 +1182,13 @@ function renderResults(results) {
     resultList.style.display = 'block';
 }
 
-/* 【功能】飞到目标经纬度并放置红色标记；行政区划与 POI 采用不同高度与俯仰 */
+/* 【功能】飞到目标点正上方垂直俯视并放置红色标记；相机高度按地形高度与夸张倍数自适应 */
 
-function flyToLocation(lon, lat, name, isAdmin) {
+/* 搜索结果视角：目标点正上方的离地高度（米） */
+const SEARCH_POI_VIEW_HEIGHT = 6000;       // 普通地点：约 7 公里视野
+const SEARCH_ADMIN_VIEW_HEIGHT = 180000;   // 行政区划：约 200 公里视野
+
+async function flyToLocation(lon, lat, name, isAdmin) {
     if (searchMarker) { viewer.entities.remove(searchMarker); searchMarker = null; }
     searchMarker = viewer.entities.add({
         position: Cesium.Cartesian3.fromDegrees(lon, lat),
@@ -1201,15 +1205,40 @@ function flyToLocation(lon, lat, name, isAdmin) {
             eyeOffset: new Cesium.Cartesian3(0, 0, -50000)
         }
     });
-    const height = isAdmin ? 200000 : 8000;
+
+    /* ① 采样目标点的真实地形高度；失败时按海拔 0 处理，不阻断飞行 */
+    let groundHeight = 0;
+    if (globalTerrainProvider) {
+        try {
+            const sampled = await Cesium.sampleTerrainMostDetailed(
+                globalTerrainProvider,
+                [Cesium.Cartographic.fromDegrees(lon, lat)]
+            );
+            if (sampled && sampled[0] && typeof sampled[0].height === 'number') {
+                groundHeight = sampled[0].height;
+            }
+        } catch (err) {
+            console.warn('目标点地形采样失败，按海拔 0 计算：', err);
+        }
+    }
+
+    /* ② 渲染高度会被垂直夸张放大：相机高度 = 放大后的地面高度 + 离地高度 */
+    const exaggeration =
+        typeof viewer.scene.verticalExaggeration === 'number' ? viewer.scene.verticalExaggeration :
+        (typeof viewer.scene.terrainExaggeration === 'number' ? viewer.scene.terrainExaggeration : 1);
+
+    const aboveGround = isAdmin ? SEARCH_ADMIN_VIEW_HEIGHT : SEARCH_POI_VIEW_HEIGHT;
+    const cameraHeight = Math.max(groundHeight, 0) * exaggeration + aboveGround;
+
+    /* ③ 正上方垂直俯视（pitch = -90°），目标点落在屏幕正中 */
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
+        destination: Cesium.Cartesian3.fromDegrees(lon, lat, cameraHeight),
         orientation: {
             heading: Cesium.Math.toRadians(0),
-            pitch: Cesium.Math.toRadians(isAdmin ? -60 : -65),
+            pitch: -Cesium.Math.PI_OVER_TWO,
             roll: 0
         },
-        duration: 5,
+        duration: 3,
         complete: () => showStatus(`已定位到：${name}`, 2000)
     });
 }
