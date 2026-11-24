@@ -1074,6 +1074,7 @@ const searchBtn   = document.getElementById('searchBtn');
 const resultList  = document.getElementById('resultList');
 
 let searchMarker = null;
+let searchFlightToken = 0;   // 连点保护：快速点击多个结果时，只让最后一次生效
 
 /* 【功能】清空并隐藏搜索结果下拉列表 */
 
@@ -1189,6 +1190,7 @@ const SEARCH_POI_VIEW_HEIGHT = 6000;       // 普通地点：约 7 公里视野
 const SEARCH_ADMIN_VIEW_HEIGHT = 180000;   // 行政区划：约 200 公里视野
 
 async function flyToLocation(lon, lat, name, isAdmin) {
+    const token = ++searchFlightToken;   // 本次请求编号，用于丢弃过期的异步结果
     if (searchMarker) { viewer.entities.remove(searchMarker); searchMarker = null; }
     searchMarker = viewer.entities.add({
         position: Cesium.Cartesian3.fromDegrees(lon, lat),
@@ -1221,6 +1223,9 @@ async function flyToLocation(lon, lat, name, isAdmin) {
             console.warn('目标点地形采样失败，按海拔 0 计算：', err);
         }
     }
+
+    /* 采样期间若又点了别的结果，就放弃这次已过期的飞行 */
+    if (token !== searchFlightToken) return;
 
     /* ② 渲染高度会被垂直夸张放大：相机高度 = 放大后的地面高度 + 离地高度 */
     const exaggeration =
