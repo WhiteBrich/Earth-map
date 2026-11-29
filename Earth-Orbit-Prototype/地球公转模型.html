@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#02060d" />
+  <meta name="description" content="以太阳为中心的地球公转、黄道面、二分二至与太阳直射点教学演示。" />
+  <title>地球公转与四季 · 太阳直射点演示</title>
+
+  <link rel="stylesheet" href="../China-physical-atlas/vendor/cesium/Widgets/widgets.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <script>window.CESIUM_BASE_URL = '../China-physical-atlas/vendor/cesium/';</script>
+</head>
+<body>
+  <div id="starfield" aria-hidden="true"></div>
+
+  <main id="app">
+    <div id="mainScene" aria-label="以太阳为中心的地球公转三维场景"></div>
+    <div class="scene-vignette" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-sun" aria-hidden="true"></div>
+        <div>
+          <p class="eyebrow">ORBITAL GEOGRAPHY · 教学演示</p>
+          <h1>地球公转与四季</h1>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="badge">非真实比例 · 示意模型</span>
+        <button id="resetView" class="ghost-btn" type="button">重置视角</button>
+      </div>
+    </header>
+
+    <aside class="panel time-panel" aria-label="时间控制">
+      <div class="panel-head">
+        <div>
+          <p class="panel-kicker">TIME CONTROL</p>
+          <h2>时间与位置</h2>
+        </div>
+      </div>
+
+      <label class="field-label" for="dateTime">北京时间（UTC+8）</label>
+      <input id="dateTime" type="datetime-local" step="60" aria-label="选择北京时间" />
+      <div class="time-readout">
+        <span id="beijingReadout">北京时间 —</span>
+        <span id="utcReadout">UTC —</span>
+      </div>
+
+      <div class="step-grid" aria-label="时间微调">
+        <button type="button" data-step="-1440">−1 天</button>
+        <button type="button" data-step="-60">−1 时</button>
+        <button type="button" data-step="-10">−10 分</button>
+        <button type="button" data-step="10">+10 分</button>
+        <button type="button" data-step="60">+1 时</button>
+        <button type="button" data-step="1440">+1 天</button>
+      </div>
+
+      <div class="play-row">
+        <button id="playBtn" class="play-btn" type="button">▶ 播放</button>
+        <label class="speed-label" for="speedSelect">速度
+          <select id="speedSelect" aria-label="时间播放速度">
+            <option value="0.0416667">1小时/秒</option>
+            <option value="0.25">6小时/秒</option>
+            <option value="1" selected>1天/秒</option>
+            <option value="5">5天/秒</option>
+          </select>
+        </label>
+        <button id="nowBtn" class="ghost-btn" type="button">现在</button>
+      </div>
+
+      <div class="season-jump">
+        <span class="section-label">跳到二分二至</span>
+        <div class="season-grid">
+          <button class="season-btn" type="button" data-season="spring">
+            <span class="season-name">春分</span><span class="season-date" id="springDate">—</span>
+          </button>
+          <button class="season-btn" type="button" data-season="summer">
+            <span class="season-name">夏至</span><span class="season-date" id="summerDate">—</span>
+          </button>
+          <button class="season-btn" type="button" data-season="autumn">
+            <span class="season-name">秋分</span><span class="season-date" id="autumnDate">—</span>
+          </button>
+          <button class="season-btn" type="button" data-season="winter">
+            <span class="season-name">冬至</span><span class="season-date" id="winterDate">—</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="panel-note">以太阳为中心；日期和时间均可手动输入，节气标记按北京时间显示。轨道按近似圆处理，天体大小与距离为示意，非真实比例。拖动主视图旋转，滚轮缩放，点击节气标记可跳转。</p>
+    </aside>
+
+    <aside class="right-column" aria-label="地球特写与读数">
+      <section class="panel earth-panel" aria-label="地球特写">
+        <div class="panel-head compact">
+          <div>
+            <p class="panel-kicker">EARTH CLOSE-UP</p>
+            <h2>晨昏线与直射点</h2>
+          </div>
+          <span class="live-dot">跟随太阳</span>
+        </div>
+        <div id="earthView"></div>
+        <div class="earth-legend">
+          <span><i class="swatch swatch-terminator"></i>晨昏线</span>
+          <span><i class="swatch swatch-subsolar"></i>太阳直射点</span>
+          <span><i class="swatch swatch-axis"></i>地轴</span>
+        </div>
+        <p class="earth-note">观察方向随太阳直射点自动调整，便于始终看到昼半球、晨昏线和地轴。</p>
+      </section>
+
+      <section class="panel readout-panel" aria-label="太阳直射点读数">
+        <div class="panel-head compact">
+          <div>
+            <p class="panel-kicker">SUBSOLAR POINT</p>
+            <h2>太阳直射点</h2>
+          </div>
+          <span id="seasonBadge" class="season-badge">夏至附近</span>
+        </div>
+
+        <div id="subsolarValue" class="subsolar-value">北纬 23.4°</div>
+        <div id="subsolarLon" class="subsolar-sub">东经 — · 北京时间 —</div>
+
+        <div class="gauge" aria-hidden="true">
+          <span class="gauge-tick t1">23.4°S</span>
+          <span class="gauge-tick t2">赤道</span>
+          <span class="gauge-tick t3">23.4°N</span>
+          <div class="gauge-track"></div>
+          <div id="gaugeMarker" class="gauge-marker"></div>
+        </div>
+
+        <div class="readout-grid">
+          <div>
+            <span>节气区间</span>
+            <strong id="phaseText">夏至 → 秋分</strong>
+          </div>
+          <div>
+            <span>北半球季节</span>
+            <strong id="hemisphereText">夏季</strong>
+          </div>
+          <div>
+            <span>地轴与黄道面</span>
+            <strong>66.56°</strong>
+          </div>
+          <div>
+            <span>黄赤交角</span>
+            <strong>23.44°</strong>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <div class="bottom-legend panel" aria-hidden="true">
+      <span><i class="swatch swatch-ecliptic"></i>黄道面 / 公转轨道面</span>
+      <span><i class="swatch swatch-axis"></i>地轴（方向固定）</span>
+      <span><i class="swatch swatch-normal"></i>黄道面法线</span>
+      <span><i class="swatch swatch-terminator"></i>晨昏线</span>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <footer class="credits">
+      CesiumJS 1.147 · Natural Earth II · 教学示意，非真实比例
+    </footer>
+
+    <div id="mainCredits" hidden></div>
+    <div id="earthCredits" hidden></div>
+
+    <div id="loading" class="loading-overlay" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="loader-orbit" aria-hidden="true">
+          <span></span>
+          <i class="loader-sun"></i>
+        </div>
+        <p class="eyebrow">BUILDING THE ORBITAL MODEL</p>
+        <h2 id="loadingTitle">正在构建太阳—地球模型</h2>
+        <p class="loading-copy" id="loadingCopy">载入 Cesium 场景、地球纹理与二分二至位置。</p>
+        <p class="loading-detail" id="loadingDetail">正在准备三维场景…</p>
+      </div>
+    </div>
+
+    <noscript>本演示需要启用 JavaScript 和 WebGL。</noscript>
+  </main>
+
+  <script src="../China-physical-atlas/vendor/cesium/Cesium.js"></script>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
