@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>厄尔尼诺与拉尼娜 · 海气相互作用</title>
+<link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="stage">
+  <div class="main">
+
+    <section class="globe">
+      <div id="cesiumContainer"></div>
+
+      <header class="hud">
+        <h1>厄尔尼诺 · 拉尼娜</h1>
+        <p>海洋与大气的相互作用</p>
+      </header>
+
+      <div class="legend">
+        <span><i class="sw warm"></i>暖流</span>
+        <span><i class="sw cold"></i>寒流</span>
+        <span><i class="sw up"></i>上升流</span>
+      </div>
+
+      <button id="btnHome" class="home" type="button">回到太平洋</button>
+    </section>
+
+    <section class="walker-wrap">
+      <div class="panel-title">
+        <b>沃克环流剖面</b>
+        <span>沿赤道，100°E → 75°W</span>
+      </div>
+      <canvas id="walker"></canvas>
+    </section>
+
+  </div>
+
+  <aside class="sidebar">
+    <div class="status-row">
+      <span id="badge" class="badge" data-phase="normal">常年状态</span>
+      <span class="hint-inline">拖动滑块或点击预设</span>
+    </div>
+
+    <div class="presets">
+      <button class="preset active" data-dt="4.5" type="button">常年态</button>
+      <button class="preset" data-dt="1.5" type="button">厄尔尼诺</button>
+      <button class="preset" data-dt="7.5" type="button">拉尼娜</button>
+    </div>
+
+    <div class="slider-block">
+      <div class="slider-head">
+        <span>赤道太平洋东西温差 ΔT</span>
+        <b id="dtValue">4.5 ℃</b>
+      </div>
+      <input id="dtSlider" type="range" min="1.5" max="7.5" step="0.05" value="4.5" aria-label="赤道太平洋东西温差">
+      <div class="scale">
+        <i>温差小 → 厄尔尼诺</i>
+        <i>温差大 → 拉尼娜</i>
+      </div>
+    </div>
+
+    <div class="readouts">
+      <div><span>东太平洋海温异常</span><b id="eastAnom">—</b></div>
+      <div><span>西太平洋海温异常</span><b id="westAnom">—</b></div>
+      <div><span>沃克环流强度</span><b id="walkerPct">—</b></div>
+      <div><span>秘鲁沿岸上升流</span><b id="upwellPct">—</b></div>
+      <div><span>上升支位置</span><b id="riseLon">—</b></div>
+      <div><span>东太平洋温跃层深</span><b id="thermoEast">—</b></div>
+    </div>
+
+    <label class="lock">
+      <input id="lockAtm" type="checkbox">
+      <span>锁定大气（先只观察海温）</span>
+    </label>
+    <p id="lockHint" class="hint" hidden>大气已锁定：拖动滑块只改变海温，环流暂不响应。</p>
+
+    <ul id="narrative" class="narrative"></ul>
+
+    <footer class="credits">
+      底图：CesiumJS 内置 Natural Earth II（离线）· 海岸线：Natural Earth 110m<br>
+      图中流向、温差、环流均为<strong>教学示意</strong>，非实测数据。
+    </footer>
+  </aside>
+</div>
+
+<div id="bootError" class="boot-error" hidden></div>
+
+<div id="needServer" class="boot-error" hidden>
+  <b>请用本地服务打开本页</b><br>
+  当前地址是 <code>file://</code>，浏览器会阻止三维地图的资源加载。<br>
+  双击文件夹里的 <code>启动.bat</code>，或在此目录执行 <code>node server.mjs</code>。
+</div>
+
+<script>
+if (location.protocol === 'file:') {
+  document.getElementById('needServer').hidden = false;
+}
+</script>
+
+<script>window.CESIUM_BASE_URL = 'vendor/cesium/';</script>
+<script src="vendor/cesium/Cesium.js"></script>
+<script type="module" src="assets/app.js"></script>
+
+</body>
+</html>
